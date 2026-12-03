@@ -1,0 +1,42 @@
+---
+description: Database access must use the Drizzle schema and query builder
+alwaysApply: true
+---
+
+# Drizzle database access
+
+Every database read and write uses Drizzle and the tables in `src/db/schema.ts` (`decks`, `cards`, `relations`). Do not query Postgres with raw SQL strings, `pg` `Pool.query`, or `query()` from `src/lib/db.ts`.
+
+## Schema
+
+- Add and change tables, columns, indexes, and relations only in `src/db/schema.ts`.
+- Import those table objects into every query. Do not hardcode table or column names.
+
+## Queries
+
+Use the Drizzle query builder with schema columns.
+
+```typescript
+// ❌ BAD — raw SQL
+await query("select * from cards where deck_id = $1", [deckId]);
+
+// ✅ GOOD — schema + query builder
+import { eq } from "drizzle-orm";
+import { cards } from "@/db/schema";
+
+await db.select().from(cards).where(eq(cards.deckId, deckId));
+```
+
+Inserts and updates use the table column fields and `$inferInsert`, as in `src/index.ts`.
+
+```typescript
+const card: typeof cards.$inferInsert = {
+  deckId,
+  front: "Dog",
+  back: "Anjing",
+};
+
+await db.insert(cards).values(card);
+```
+
+`sql` is only for values the schema cannot express, such as `default(sql\`now()\`)` on a column in `src/db/schema.ts`. Application queries still go through the query builder.

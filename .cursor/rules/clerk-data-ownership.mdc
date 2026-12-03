@@ -1,0 +1,33 @@
+---
+description: Clerk is the only auth; queries return only the signed-in user's data
+alwaysApply: true
+---
+
+# Clerk auth and data ownership
+
+Authentication is Clerk. Do not add passwords, sessions, or another auth provider. Use Clerk components for sign-in UI. Keep `clerkMiddleware()` in `src/proxy.ts` bare. In each page, route handler, and server action, call `await auth.protect()` from `@clerk/nextjs/server`.
+
+The user id comes from `await auth()` on the server. Never accept a user id from form data, a query string, or other client input. Client hooks may show UI state; they do not authorize data access.
+
+## Own data only
+
+`decks.userId` stores the Clerk user id. Cards have no owner column; a card belongs to whoever owns its deck. Every read, insert, update, and delete must be limited to the signed-in user. An id by itself is not an authorization check.
+
+- Deck queries include `eq(decks.userId, userId)`.
+- Card queries also require that the card's deck belongs to `userId`.
+- Inserts set `userId` from `auth()`, not from the request.
+- If the row is missing or owned by someone else, do not return it. Treat it as not found.
+
+```typescript
+// ❌ BAD — any user's deck
+await db.select().from(decks).where(eq(decks.id, deckId));
+
+// ✅ GOOD — only the signed-in user's deck
+await auth.protect();
+const { userId } = await auth();
+
+await db
+  .select()
+  .from(decks)
+  .where(and(eq(decks.id, deckId), eq(decks.userId, userId)));
+```

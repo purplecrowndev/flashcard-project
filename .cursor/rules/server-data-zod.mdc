@@ -1,0 +1,48 @@
+---
+description: Read in Server Components; mutate with Zod-typed Server Actions
+alwaysApply: true
+---
+
+# Server data access
+
+Validate with Zod. Do not hand-check fields or add another validation library.
+
+## Reads
+
+Load application data in Server Components. Do not fetch it from Client Components, `useEffect`, or Route Handlers.
+
+```tsx
+// ❌ BAD — client fetch
+"use client";
+useEffect(() => {
+  fetch("/api/decks");
+}, []);
+
+// ✅ GOOD — Server Component
+export default async function DecksPage() {
+  const rows = await db.select().from(decks).where(eq(decks.userId, userId));
+  return <DeckList decks={rows} />;
+}
+```
+
+## Writes
+
+Inserts, updates, and deletes belong in Server Actions (`"use server"`). Do not mutate the database from Client Components or Route Handlers.
+
+Validate every action argument with Zod on the server. Type the argument with `z.infer`. Do not type it as `FormData` or read fields with `formData.get`.
+
+```ts
+"use server";
+
+const createDeckSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+  description: z.string().trim().optional(),
+});
+
+type CreateDeckInput = z.infer<typeof createDeckSchema>;
+
+export async function createDeck(input: CreateDeckInput) {
+  const data = createDeckSchema.parse(input);
+  await db.insert(decks).values({ ...data, userId });
+}
+```

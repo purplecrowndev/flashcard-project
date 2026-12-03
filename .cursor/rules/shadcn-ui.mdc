@@ -1,0 +1,40 @@
+---
+description: Use shadcn/ui for all UI elements; init and add components via the CLI
+alwaysApply: true
+---
+
+# shadcn/ui
+
+This project uses shadcn/ui for all UI. Do not introduce other component libraries or hand-roll primitives that shadcn already provides (buttons, inputs, dialogs, cards, etc.).
+
+## Setup
+
+If `components.json` is missing, initialize shadcn/ui:
+
+```bash
+npx shadcn@latest init
+```
+
+## Adding components
+
+If a component is not already in `src/components/ui/`, add it with the CLI before using it.
+
+```bash
+npx shadcn@latest add button
+```
+
+Replace `button` with the component name (`card`, `input`, `dialog`, and so on).
+
+```tsx
+// ❌ BAD — custom button or missing install
+export function SaveButton() {
+  return <button className="rounded bg-black px-4 py-2 text-white">Save</button>
+}
+
+// ✅ GOOD — shadcn Button from the CLI
+import { Button } from "@/components/ui/button"
+
+export function SaveButton() {
+  return <Button>Save</Button>
+}
+```
